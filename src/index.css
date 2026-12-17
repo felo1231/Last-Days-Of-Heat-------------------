@@ -1,0 +1,65 @@
+/* Online fonts optional — system stack keeps the game readable offline */
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body {
+  overscroll-behavior: none;
+}
+
+:root {
+  --color-bg: 20 13 9;
+  --color-primary: 255 138 43;
+  --color-secondary: 245 227 200;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+
+body {
+  font-family: 'Outfit', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  color: rgb(var(--color-secondary));
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-display {
+  font-family: 'Bebas Neue', Impact, 'Arial Narrow', 'Outfit', system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.scorch-panel {
+  background: linear-gradient(160deg, rgba(38, 24, 15, 0.94), rgba(20, 13, 9, 0.97));
+  border: 1px solid rgba(255, 138, 43, 0.28);
+  box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 200, 140, 0.12);
+}
+
+.scorch-chip {
+  background: rgba(20, 13, 9, 0.62);
+  border: 1px solid rgba(255, 138, 43, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.rise-in { animation: rise-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes ember {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+.ember { animation: ember 1.6s ease-in-out infinite; }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+.toast-in { animation: toast-in 0.28s ease-out both; }
+
+::-webkit-scrollbar { display: none; }
+html { scrollbar-width: none; }

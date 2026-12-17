@@ -1,0 +1,359 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import GameCanvas from './components/GameCanvas'
+import createBootScene from './lib/game/BootScene'
+import { EventBus } from './lib/game'
+import manifest from './game/assets.manifest'
+import MenuScene from './game/scenes/MenuScene'
+import PlayScene from './game/scenes/PlayScene'
+import RaceScene from './game/scenes/RaceScene'
+import TowerScene from './game/scenes/TowerScene'
+import Hud, { Notice } from './components/Hud'
+import CraftPanel from './components/CraftPanel'
+import Leaderboard from './components/Leaderboard'
+import DeathPanel from './components/DeathPanel'
+import MapPanel from './components/MapPanel'
+import NotesPanel from './components/NotesPanel'
+import AuthGate from './components/AuthGate'
+import EventsHub from './components/EventsHub'
+import StoryIntro from './components/StoryIntro'
+import MailBox from './components/MailBox'
+import { storySeen, unreadCount } from './lib/mail'
+import { readCaches } from './lib/ledger'
+import { clearSession, readSession } from './lib/session'
+import { setSfxMuted } from './game/systems/audio'
+import { eco, ecoOnChange } from './lib/economy'
+import { readLastHero } from './game/data/roster'
+
+const BootScene = createBootScene(manifest, { startKey: 'menu' })
+
+const MENU_BG = '/heat/menu.webp'
+const MUSIC = '/heat/audio/music.mp3'
+
+const GAME_CONFIG = {
+  scene: [BootScene, MenuScene, PlayScene, RaceScene, TowerScene],
+  transparent: true,
+  backgroundColor: 'rgba(0,0,0,0)',
+}
+
+export default function App() {
+  const [session, setSession] = useState(() => readSession())
+  const [mode, setMode] = useState('menu')
+  const [hud, setHud] = useState(null)
+  const [notice, setNotice] = useState(null)
+  const [panel, setPanel] = useState(null)
+  const [final, setFinal] = useState(null)
+  const [feedback, setFeedback] = useState('')
+  const [muted, setMuted] = useState(false)
+  const [revivesUsed, setRevivesUsed] = useState(0)
+  const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
+  const [showStory, setShowStory] = useState(() => !storySeen())
+  const [mailTick, setMailTick] = useState(0)
+  const mailUnread = (() => { void mailTick; return unreadCount() })()
+  const playRef = useRef(null)
+  const menuRef = useRef(null)
+  const audioRef = useRef(null)
+  const noticeTimer = useRef(null)
+  const feedbackTimer = useRef(null)
+  const cachesRef = useRef(readCaches())
+  const [, forceEco] = useState(0)
+
+  useEffect(() => ecoOnChange(() => forceEco((n) => n + 1)), [])
+
+  useEffect(() => {
+    const up = () => setOnline(true)
+    const down = () => setOnline(false)
+    window.addEventListener('online', up)
+    window.addEventListener('offline', down)
+    return () => {
+      window.removeEventListener('online', up)
+      window.removeEventListener('offline', down)
+    }
+  }, [])
+
+  useEffect(() => {
+    const onMode = (m) => {
+      setMode(m)
+      if (m === 'play') setFinal(null)
+      if (m !== 'dead') setPanel(null)
+    }
+    const onHud = (h) => setHud(h)
+    const onNotice = (n) => {
+      setNotice({ ...n, id: Date.now() })
+      clearTimeout(noticeTimer.current)
+      noticeTimer.current = setTimeout(() => setNotice(null), 3400)
+    }
+    const onOver = (f) => setFinal(f)
+    EventBus.on('mode', onMode)
+    EventBus.on('hud', onHud)
+    EventBus.on('notice', onNotice)
+    EventBus.on('game-over', onOver)
+    return () => {
+      EventBus.off('mode', onMode)
+      EventBus.off('hud', onHud)
+      EventBus.off('notice', onNotice)
+      EventBus.off('game-over', onOver)
+      clearTimeout(noticeTimer.current)
+      clearTimeout(feedbackTimer.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!session) return
+    const a = new Audio(MUSIC)
+    a.loop = true
+    a.volume = 0.28
+    audioRef.current = a
+    const kick = () => {
+      a.play().catch(() => {})
+      window.removeEventListener('pointerdown', kick)
+      window.removeEventListener('keydown', kick)
+    }
+    window.addEventListener('pointerdown', kick)
+    window.addEventListener('keydown', kick)
+    return () => {
+      window.removeEventListener('pointerdown', kick)
+      window.removeEventListener('keydown', kick)
+      a.pause()
+      a.src = ''
+    }
+  }, [session])
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.muted = muted
+    setSfxMuted(muted)
+  }, [muted])
+
+  const onAuthDone = useCallback((s) => {
+    setSession(s)
+  }, [])
+
+  const signOut = () => {
+    clearSession()
+    setSession(null)
+    setPanel(null)
+    setMode('menu')
+  }
+
+  const openPanel = (name) => {
+    setFeedback('')
+    setPanel(name)
+    playRef.current?.setPaused?.(true)
+  }
+
+  const closePanel = () => {
+    setPanel(null)
+    if (mode !== 'dead') playRef.current?.setPaused?.(false)
+  }
+
+  const handleCraft = (id) => {
+    const res = playRef.current?.craft?.(id)
+    if (!res) return
+    setFeedback(res.msg)
+    clearTimeout(feedbackTimer.current)
+    feedbackTimer.current = setTimeout(() => setFeedback(''), 2800)
+  }
+
+  const restart = () => {
+    cachesRef.current = readCaches()
+    setFinal(null)
+    setPanel(null)
+    setFeedback('')
+    setRevivesUsed(0)
+    playRef.current?.restartRun?.()
+    playRef.current?.setSharedCaches?.(cachesRef.current)
+  }
+
+  const reviveNow = () => {
+    const ok = playRef.current?.revive?.()
+    if (!ok) return
+    setRevivesUsed((n) => n + 1)
+    setFinal(null)
+  }
+
+  if (!session) {
+    return (
+      <div className="relative h-full w-full overflow-hidden" style={{ background: '#140d09' }}>
+        <div
+          className="fixed inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${MENU_BG})`, backgroundPosition: 'center 30%' }}
+        >
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(20,13,9,0.55) 0%, rgba(20,13,9,0.2) 40%, rgba(20,13,9,0.96) 100%)',
+            }}
+          />
+        </div>
+        <AuthGate onDone={onAuthDone} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="relative h-full w-full overflow-hidden" style={{ background: '#140d09' }}>
+      {mode === 'menu' && (
+        <div
+          className="fixed inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${MENU_BG})`, backgroundPosition: 'center 30%' }}
+        >
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(20,13,9,0.5) 0%, rgba(20,13,9,0.1) 38%, rgba(20,13,9,0.97) 100%)',
+            }}
+          />
+        </div>
+      )}
+
+      <GameCanvas
+        mode="fullscreen"
+        config={GAME_CONFIG}
+        style={{ backgroundColor: 'transparent' }}
+        onSceneReady={(scene) => {
+          if (!scene || !scene.scene) return
+          if (scene.scene.key === 'play') {
+            playRef.current = scene
+            scene.setSharedCaches?.(cachesRef.current)
+          } else if (scene.scene.key === 'menu') {
+            menuRef.current = scene
+          }
+        }}
+      />
+
+      {mode === 'menu' && (
+        <>
+          <div
+            className="scorch-chip fixed left-3 z-20 flex items-center gap-2 rounded-full px-3 py-1.5 text-[10px] text-secondary/80"
+            style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.7rem)' }}
+          >
+            <span className="font-display tracking-wider text-primary/90">{session.name}</span>
+            <span className="text-secondary/35">·</span>
+            <span className="uppercase tracking-[0.12em] text-secondary/45">
+              {session.mode === 'google' ? 'جوجل' : 'ضيف'}
+            </span>
+            {!online && (
+              <>
+                <span className="text-secondary/35">·</span>
+                <span className="uppercase tracking-[0.12em] text-amber-300/80">غير متصل</span>
+              </>
+            )}
+          </div>
+
+          {/* wallet */}
+          <div
+            className="fixed left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5"
+            style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.7rem)' }}
+          >
+            <span className="scorch-chip rounded-full px-2.5 py-1.5 text-[11px] text-[#FFC94D]">🪙 {eco().coins}</span>
+            <span className="scorch-chip rounded-full px-2.5 py-1.5 text-[11px] text-[#8FF0D8]">🎟️ {eco().ep}</span>
+            <span className="scorch-chip rounded-full px-2.5 py-1.5 text-[11px] text-[#FFE066]">⭐ ×{eco().starRank}</span>
+          </div>
+
+          <div
+            className="fixed right-3 z-20 flex flex-col items-end gap-2"
+            style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.7rem)' }}
+          >
+            <button
+              onClick={() => setPanel('hub')}
+              className="rounded-full px-3 py-2 text-[10px] tracking-[0.08em] text-black active:scale-95"
+              style={{ background: 'linear-gradient(160deg,#ffd479,#ff7a1a)' }}
+            >
+              🎪 الأحداث
+            </button>
+            <button
+              onClick={() => setPanel('mail')}
+              className="relative scorch-chip rounded-full px-3 py-2 text-[10px] tracking-[0.08em] text-primary/90 active:scale-95"
+            >
+              📬 البريد
+              {mailUnread > 0 && (
+                <span className="absolute -left-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-black">
+                  {mailUnread}
+                </span>
+              )}
+            </button>
+            <button
+              onClick={() => setPanel('notes')}
+              className="scorch-chip rounded-full px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-primary/90 active:scale-95"
+            >
+              📓 Notes
+            </button>
+            <button
+              onClick={() => setPanel('board')}
+              className="scorch-chip rounded-full px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-primary/90 active:scale-95"
+            >
+              🏆 Ledger
+            </button>
+            <button
+              onClick={signOut}
+              className="scorch-chip rounded-full px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-secondary/55 active:scale-95"
+            >
+              Switch player
+            </button>
+          </div>
+        </>
+      )}
+
+      {mode === 'play' && hud && (
+        <Hud
+          hud={hud}
+          onCraft={() => openPanel('craft')}
+          onBoard={() => openPanel('board')}
+          onMap={() => openPanel('map')}
+          muted={muted}
+          onToggleMute={() => setMuted((m) => !m)}
+        />
+      )}
+
+      <Notice notice={notice} />
+
+      {panel === 'craft' && hud && (
+        <CraftPanel hud={hud} onCraft={handleCraft} onClose={closePanel} feedback={feedback} />
+      )}
+      {panel === 'map' && hud && <MapPanel hud={hud} onClose={closePanel} />}
+      {panel === 'board' && <Leaderboard onClose={closePanel} />}
+      {panel === 'notes' && <NotesPanel onClose={closePanel} />}
+      {panel === 'mail' && (
+        <MailBox
+          onClose={() => {
+            closePanel()
+            setMailTick((n) => n + 1)
+          }}
+        />
+      )}
+      {showStory && session && (
+        <StoryIntro
+          onDone={() => {
+            setShowStory(false)
+            setMailTick((n) => n + 1)
+          }}
+        />
+      )}
+      {panel === 'hub' && (
+        <EventsHub
+          onClose={closePanel}
+          onPlayRace={() => {
+            setPanel(null)
+            const hero = menuRef.current?.selected ?? readLastHero()
+            menuRef.current?.scene.start('race', { hero })
+          }}
+          onPlayTower={(level) => {
+            setPanel(null)
+            menuRef.current?.scene.start('tower', { level })
+          }}
+        />
+      )}
+
+      {mode === 'dead' && final && (
+        <DeathPanel
+          final={final}
+          revivesUsed={revivesUsed}
+          onRevive={reviveNow}
+          onRestart={restart}
+          onBoard={() => setPanel('board')}
+        />
+      )}
+    </div>
+  )
+}

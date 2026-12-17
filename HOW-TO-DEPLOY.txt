@@ -1,0 +1,23 @@
+Last Days of Heat — deploy + features
+
+Features
+- Notes panel (tips)
+- Login: Google (optional) or Guest
+- Offline play after first load (service worker)
+- Ledger / scores on this device only
+
+Deploy to Vercel
+1. Upload the whole "the game" folder at https://vercel.com/new
+2. Framework: Vite · Root: ./
+3. Deploy
+
+Optional Google sign-in
+1. Create OAuth Client ID (Web) in Google Cloud Console
+2. Add authorized JavaScript origin = your Vercel URL
+3. In Vercel → Project → Settings → Environment Variables:
+   VITE_GOOGLE_CLIENT_ID = your-client-id.apps.googleusercontent.com
+4. Redeploy
+
+Local
+  npm install
+  npm run dev

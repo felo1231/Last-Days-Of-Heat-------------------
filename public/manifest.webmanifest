@@ -1,0 +1,16 @@
+{
+  "name": "Last Days of Heat",
+  "short_name": "Scorchquest",
+  "description": "Desert survival — works offline after first load",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#140d09",
+  "theme_color": "#ff8a2b",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    }
+  ]
+}
