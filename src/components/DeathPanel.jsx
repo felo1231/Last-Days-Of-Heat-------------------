@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { leaveCache, readName, saveName, saveRun } from '../lib/ledger'
 
-export default function DeathPanel({ final, onRestart, onBoard, revivesUsed = 0, onRevive }) {
+export default function DeathPanel({ final, onRestart, onBoard, onMenu, revivesUsed = 0, onRevive }) {
   const [name, setName] = useState(() => readName())
   const [sent, setSent] = useState(false)
   const [cacheState, setCacheState] = useState('idle')
@@ -70,6 +70,14 @@ export default function DeathPanel({ final, onRestart, onBoard, revivesUsed = 0,
         className="relative w-full overflow-y-auto rounded-t-3xl scorch-panel p-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.2rem)] rise-in md:max-w-lg md:rounded-3xl md:pb-5"
         style={{ maxHeight: 'calc(var(--visual-height, 100dvh) - 2rem)' }}
       >
+        <button
+          type="button"
+          onClick={onMenu}
+          aria-label="القائمة الرئيسية"
+          className="absolute left-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/40 text-lg text-secondary/80 active:scale-95"
+        >
+          ✕
+        </button>
         <div className="text-center">
           <div className="text-[10px] uppercase tracking-[0.3em] text-primary/70">انتهت الجولة</div>
           <div className="mt-0.5 font-display text-4xl tracking-wider text-secondary">{final.cause}</div>
@@ -177,19 +185,30 @@ export default function DeathPanel({ final, onRestart, onBoard, revivesUsed = 0,
           </div>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onBoard}
+              className="flex-1 rounded-xl border border-white/15 py-3 font-display tracking-wider text-secondary/80 active:scale-[0.98]"
+            >
+              السجل
+            </button>
+            <button
+              type="button"
+              onClick={onRestart}
+              className="flex-[1.4] rounded-xl py-3 font-display text-lg tracking-wider text-black active:scale-[0.98]"
+              style={{ background: 'linear-gradient(160deg,#ffb15c,#ff7a1a)' }}
+            >
+              عِش من جديد
+            </button>
+          </div>
           <button
-            onClick={onBoard}
-            className="flex-1 rounded-xl border border-white/15 py-3 font-display tracking-wider text-secondary/80 active:scale-[0.98]"
+            type="button"
+            onClick={onMenu}
+            className="w-full rounded-xl border border-primary/40 bg-primary/10 py-3.5 font-display text-lg tracking-wider text-primary active:scale-[0.98]"
           >
-            السجل
-          </button>
-          <button
-            onClick={onRestart}
-            className="flex-[1.4] rounded-xl py-3 font-display text-lg tracking-wider text-black active:scale-[0.98]"
-            style={{ background: 'linear-gradient(160deg,#ffb15c,#ff7a1a)' }}
-          >
-            عِش من جديد
+            🏠 القائمة الرئيسية
           </button>
         </div>
       </div>

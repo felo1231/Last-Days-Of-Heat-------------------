@@ -982,6 +982,16 @@ export default class PlayScene extends Phaser.Scene {
     this.scene.restart({ hero: this.heroIndex })
   }
 
+  /** Leave the run and open the main menu (React X / death "القائمة"). */
+  returnToMenu() {
+    this.dead = false
+    this.paused = false
+    this.moveTarget = null
+    try { this.registry.set('running', false) } catch { /* ignore */ }
+    EventBus.emit('mode', 'menu')
+    this.scene.start('menu')
+  }
+
   die(zone) {
     if (this.dead) return
     this.dead = true

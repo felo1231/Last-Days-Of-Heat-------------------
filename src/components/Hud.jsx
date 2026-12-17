@@ -32,7 +32,7 @@ function Stat({ icon, label, value, sub, color, danger }) {
   )
 }
 
-export default function Hud({ hud, onCraft, onBoard, onMap, muted, onToggleMute }) {
+export default function Hud({ hud, onCraft, onBoard, onMap, muted, onToggleMute, onMenu }) {
   if (!hud) return null
   const tempPct = Math.max(0, Math.min(100, ((hud.temp - 34) / 12) * 100))
   const tempColor = hud.temp > 41 ? '#ff5340' : hud.temp > 39.6 ? '#ff9b3d' : '#ffd479'
@@ -53,6 +53,17 @@ export default function Hud({ hud, onCraft, onBoard, onMap, muted, onToggleMute 
 
   return (
     <>
+      {/* Exit to main menu */}
+      <button
+        type="button"
+        onClick={onMenu}
+        aria-label="القائمة الرئيسية"
+        className="fixed z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/55 text-lg text-secondary/90 shadow-lg backdrop-blur-sm active:scale-95"
+        style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.55rem)', left: '0.55rem' }}
+      >
+        ✕
+      </button>
+
       {dLvl > 0.22 && (
         <div
           className="pointer-events-none fixed inset-0 z-10"

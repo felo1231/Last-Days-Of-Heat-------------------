@@ -178,6 +178,27 @@ export default function App() {
     playRef.current?.setSharedCaches?.(cachesRef.current)
   }
 
+  /** Exit run (or death screen) → main menu */
+  const goToMenu = () => {
+    setFinal(null)
+    setPanel(null)
+    setFeedback('')
+    setEcoTip(null)
+    setRevivesUsed(0)
+    setHud(null)
+    // Prefer Phaser API; fallback emit mode if scene already gone
+    if (playRef.current?.returnToMenu) {
+      playRef.current.returnToMenu()
+    } else if (playRef.current?.scene?.start) {
+      try {
+        playRef.current.scene.start('menu')
+      } catch { /* ignore */ }
+      setMode('menu')
+    } else {
+      setMode('menu')
+    }
+  }
+
   const reviveNow = () => {
     const ok = playRef.current?.revive?.()
     if (!ok) return
@@ -324,6 +345,7 @@ export default function App() {
           onMap={() => openPanel('map')}
           muted={muted}
           onToggleMute={() => setMuted((m) => !m)}
+          onMenu={goToMenu}
         />
       )}
 
@@ -382,6 +404,7 @@ export default function App() {
           onRevive={reviveNow}
           onRestart={restart}
           onBoard={() => setPanel('board')}
+          onMenu={goToMenu}
         />
       )}
     </div>
