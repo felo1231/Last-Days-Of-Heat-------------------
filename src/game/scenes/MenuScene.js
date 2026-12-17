@@ -32,7 +32,7 @@ export default class MenuScene extends Phaser.Scene {
     const titleSize = Math.min(66, W * 0.145)
 
     this.add
-      .text(W / 2, Math.max(56, H * 0.085), 'سكورش كويست', {
+      .text(W / 2, Math.max(56, H * 0.085), '🇪🇬 أيام الحر', {
         fontFamily: 'Bebas Neue, sans-serif',
         fontSize: `${titleSize}px`,
         color: '#ffd9a0',
@@ -43,7 +43,7 @@ export default class MenuScene extends Phaser.Scene {
       .setShadow(0, 6, '#00000088', 14, true, true)
 
     this.add
-      .text(W / 2, Math.max(56, H * 0.085) + titleSize * 0.55, 'أيام الحر الأخيرة', {
+      .text(W / 2, Math.max(56, H * 0.085) + titleSize * 0.55, 'محاكاة توعوية مناخية', {
         fontFamily: 'Bebas Neue, sans-serif',
         fontSize: `${Math.max(15, Math.min(22, W * 0.05))}px`,
         color: '#ff9d3d',
@@ -158,7 +158,7 @@ export default class MenuScene extends Phaser.Scene {
     })
 
     this.add
-      .text(W / 2, Math.min(H - 40, gridTop + gridH + 22), 'اضغط على ناجٍ للبدء', {
+      .text(W / 2, Math.min(H - 40, gridTop + gridH + 22), 'اختر ناجياً — ابدأ المحاكاة', {
         fontFamily: 'Bebas Neue, sans-serif',
         fontSize: '17px',
         color: '#ffb968',
@@ -170,7 +170,7 @@ export default class MenuScene extends Phaser.Scene {
       .text(
         W / 2,
         Math.min(H - 18, gridTop + gridH + 44),
-        'المشي: اضغط أو اسحب  ·  الجمع: امشِ فوق المؤن  ·  الصنع: الورشة',
+        'مصر · النيل · التكيّف مع الحر  ·  معلومة بيئية أثناء اللعب',
         {
           fontFamily: 'Outfit, sans-serif',
           fontSize: '10px',

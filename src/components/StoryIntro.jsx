@@ -1,31 +1,32 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { markStorySeen } from '../lib/mail'
+import { PROJECT_TAGLINE } from '../game/data/climate'
 
 const PAGES = [
   {
-    icon: '⛰️',
-    title: 'أيام الهضاب',
+    icon: '🇪🇬',
+    title: 'من الهضاب إلى النيل',
     text:
-      'في زمنٍ بعيد، عاش الإنسان على الهضاب والمرتفعات — حيث الهواء أبرد، والظل أطول، والينابيع أقرب من نار الشمس.',
+      'قديماً عاش الناس على المرتفعات. ثم نزلوا واستقروا في أرض مصر — صحراء وواحات، وقريباً من نهر النيل شريان الحياة. هذه المحاكاة مستوحاة من تلك الهوية: شمس قاسية، رمال، وماء نادر.',
   },
   {
-    icon: '👣',
-    title: 'النزول من فوق',
+    icon: '🌡️',
+    title: 'الاحتباس الحراري',
     text:
-      'ثم قرروا النزول. بحثاً عن أرض أوسع، وزرعٍ، وحياةٍ أقرب للنهر… هبطت القوافل من القمم إلى السهل الحار.',
+      'اليوم يرتفع متوسط حرارة الأرض بسبب غازات الدفيئة. موجات الحر أطول، والعواصف الرملية أعنف، والماء أثمن. ما تعيشه هنا ليس خيالاً بعيداً عن واقع المناخ في مصر والمنطقة.',
   },
   {
     icon: '🏜️',
-    title: 'الصحراء… والنيل',
+    title: 'محاكاة… لا ترفيه فقط',
     text:
-      'استقروا في الصحراء، قريباً من نهر النيل. الرمال امتدت، والواحات صارت نادرة، والشمس صارت عدواً لا ينام.',
+      '«أيام الحر الأخيرة» محاكاة تفاعلية للتوعية بمخاطر التغيرات المناخية. كل قرار (ظل، ماء، طاقة، مأوى) يدرّبك على التكيّف — كما يحتاج مجتمعنا للوعي والترشيد.',
   },
   {
-    icon: '🔥',
-    title: 'أيام الحر الأخيرة',
+    icon: '🤝',
+    title: 'رسالة للمجتمع',
     text:
-      'الآن أنت هنا — ناجٍ في أرضٍ تحترق. اجمع، اصنع، وابنِ ظلاً. كل يوم إضافي… انتصار.',
+      'اهدف للبقاء… وتذكّر: ترشيد الطاقة والماء، والتشجير، والطاقة النظيفة، تحمي مصر من حرٍ أشد. اقرأ «معلومة بيئية» أثناء اللعب، وصندوق البريد للقصص والدروس.',
   },
 ]
 
@@ -45,20 +46,20 @@ export default function StoryIntro({ onDone }) {
     <div
       className="fixed inset-0 z-[90] flex items-end justify-center md:items-center"
       style={{ height: 'var(--visual-height, 100dvh)', background: 'rgba(8,5,3,0.94)' }}
+      dir="rtl"
     >
       <div
         className="relative w-full overflow-hidden rounded-t-3xl scorch-panel p-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.2rem)] rise-in md:max-w-md md:rounded-3xl"
         style={{ maxHeight: 'calc(var(--visual-height, 100dvh) - 2rem)' }}
       >
-        <div className="text-center text-[10px] uppercase tracking-[0.28em] text-primary/70">قصة العالم</div>
-        <div className="mt-1 text-center font-display text-3xl tracking-wider text-secondary">أيام الحر الأخيرة</div>
+        <div className="text-center text-[10px] text-emerald-300/80">🇪🇬 محاكاة توعوية · هوية مصرية</div>
+        <div className="mt-1 text-center font-display text-2xl tracking-wider text-secondary">أيام الحر الأخيرة</div>
+        <div className="mt-1 text-center text-[11px] leading-5 text-secondary/50">{PROJECT_TAGLINE}</div>
 
         <div className="mt-5 rounded-2xl border border-primary/25 bg-black/35 px-4 py-5 text-center">
           <div className="text-4xl">{page.icon}</div>
           <div className="mt-2 font-display text-xl text-primary">{page.title}</div>
-          <div className="mt-3 text-[13.5px] leading-7 text-secondary/80" dir="rtl">
-            {page.text}
-          </div>
+          <div className="mt-3 text-[13.5px] leading-7 text-secondary/80">{page.text}</div>
         </div>
 
         <div className="mt-4 flex items-center justify-center gap-1.5">
@@ -91,9 +92,9 @@ export default function StoryIntro({ onDone }) {
             <button
               onClick={finish}
               className="w-full rounded-xl py-3.5 font-display text-xl tracking-wider text-black active:scale-[0.98]"
-              style={{ background: 'linear-gradient(160deg,#ffd479,#ff7a1a)' }}
+              style={{ background: 'linear-gradient(160deg,#6ee7b7,#ffb15c)' }}
             >
-              ابدأ البقاء
+              ابدأ المحاكاة الواعية
             </button>
           )}
         </div>

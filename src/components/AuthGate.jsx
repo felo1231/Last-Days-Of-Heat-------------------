@@ -100,10 +100,11 @@ export default function AuthGate({ onDone }) {
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" style={{ background: 'rgba(10,6,4,0.92)' }} dir="rtl">
       <div className="scorch-panel rise-in w-full max-w-md rounded-3xl p-6">
         <div className="text-center">
-          <div className="text-[10px] tracking-[0.28em] text-primary/70">سكورش كويست</div>
+          <div className="text-[10px] text-emerald-300/80">🇪🇬 محاكاة توعوية مناخية</div>
           <div className="mt-1 font-display text-3xl tracking-wider text-secondary">أيام الحر الأخيرة</div>
           <div className="mt-2 text-[12px] leading-6 text-secondary/55">
-            سجّل بجوجل أو ادخل كضيف. بعد أول زيارة تعمل اللعبة بدون إنترنت.
+            للتوعية بمخاطر الاحتباس الحراري والتغيرات المناخية — مستوحاة من صحراء مصر والنيل.
+            سجّل بجوجل أو كضيف؛ بعد أول زيارة تعمل بدون إنترنت.
           </div>
         </div>
 

@@ -1,7 +1,7 @@
 {
-  "name": "Last Days of Heat",
-  "short_name": "Scorchquest",
-  "description": "Desert survival — works offline after first load",
+  "name": "أيام الحر الأخيرة — توعية مناخية",
+  "short_name": "أيام الحر",
+  "description": "محاكاة تفاعلية للتوعية بالاحتباس الحراري · هوية مصرية · صحراء النيل",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#140d09",

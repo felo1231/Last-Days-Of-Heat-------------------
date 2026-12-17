@@ -20,9 +20,9 @@ export default function MapPanel({ hud, onClose }) {
       >
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <div className="font-display text-2xl tracking-wider text-secondary">الخراب</div>
+            <div className="font-display text-2xl tracking-wider text-secondary">خريطة مصر — الخراب والواحات</div>
             <div className="text-[10px] uppercase tracking-[0.16em] text-secondary/40">
-              {seen.size}/6 مناطق مُستكشفة · {hud.drops?.length ? `${hud.drops.length} صندوق قريب` : 'لا صناديق قريبة'}
+              {seen.size}/6 مناطق (صحراء · واحة · نيل رمزي) · {hud.drops?.length ? `${hud.drops.length} صندوق قريب` : 'لا صناديق قريبة'}
             </div>
           </div>
           <button

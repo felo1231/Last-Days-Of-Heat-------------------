@@ -17,7 +17,9 @@ import AuthGate from './components/AuthGate'
 import EventsHub from './components/EventsHub'
 import StoryIntro from './components/StoryIntro'
 import MailBox from './components/MailBox'
+import EcoTip from './components/EcoTip'
 import { storySeen, unreadCount } from './lib/mail'
+import { nextTip, PROJECT_TAGLINE } from './game/data/climate'
 import { readCaches } from './lib/ledger'
 import { clearSession, readSession } from './lib/session'
 import { setSfxMuted } from './game/systems/audio'
@@ -47,6 +49,8 @@ export default function App() {
   const [revivesUsed, setRevivesUsed] = useState(0)
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
   const [showStory, setShowStory] = useState(() => !storySeen())
+  const [ecoTip, setEcoTip] = useState(null)
+  const ecoCooldown = useRef(0)
   const [mailTick, setMailTick] = useState(0)
   const mailUnread = (() => { void mailTick; return unreadCount() })()
   const playRef = useRef(null)
@@ -86,12 +90,23 @@ export default function App() {
     EventBus.on('mode', onMode)
     EventBus.on('hud', onHud)
     EventBus.on('notice', onNotice)
+    const onEco = (payload) => {
+      const now = Date.now()
+      if (now - ecoCooldown.current < 45000) return // لا تكرر بسرعة
+      const tip = nextTip(payload?.tag)
+      if (!tip) return
+      ecoCooldown.current = now
+      setEcoTip(tip)
+      playRef.current?.setPaused?.(true)
+    }
     EventBus.on('game-over', onOver)
+    EventBus.on('eco-tip', onEco)
     return () => {
       EventBus.off('mode', onMode)
       EventBus.off('hud', onHud)
       EventBus.off('notice', onNotice)
       EventBus.off('game-over', onOver)
+      EventBus.off('eco-tip', onEco)
       clearTimeout(noticeTimer.current)
       clearTimeout(feedbackTimer.current)
     }
@@ -225,6 +240,12 @@ export default function App() {
       {mode === 'menu' && (
         <>
           <div
+            className="tagline-egypt pointer-events-none fixed bottom-3 left-1/2 z-20 w-[min(92vw,420px)] -translate-x-1/2 text-center text-[10px] leading-4 text-secondary/45"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.4rem)' }}
+          >
+            🇪🇬 {PROJECT_TAGLINE}
+          </div>
+          <div
             className="scorch-chip fixed left-3 z-20 flex items-center gap-2 rounded-full px-3 py-1.5 text-[10px] text-secondary/80"
             style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.7rem)' }}
           >
@@ -319,6 +340,15 @@ export default function App() {
           onClose={() => {
             closePanel()
             setMailTick((n) => n + 1)
+          }}
+        />
+      )}
+      {ecoTip && (
+        <EcoTip
+          tip={ecoTip}
+          onClose={() => {
+            setEcoTip(null)
+            if (mode === 'play') playRef.current?.setPaused?.(false)
           }}
         />
       )}

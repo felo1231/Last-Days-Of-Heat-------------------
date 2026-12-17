@@ -110,6 +110,7 @@ export default class PlayScene extends Phaser.Scene {
 
     EventBus.emit('scene-ready', this)
     EventBus.emit('mode', 'play')
+    this.time.delayedCall(2800, () => EventBus.emit('eco-tip', { tag: 'start' }))
     EventBus.emit('notice', {
       text: this.vetWater
         ? `${this.hero.name} steps in — veteran kit: +${this.vetWater} water`
@@ -230,7 +231,8 @@ export default class PlayScene extends Phaser.Scene {
       this.timeOfDay -= 1
       this.day += 1
       track('surviveDay', 1)
-      EventBus.emit('notice', { text: `Day ${this.day} — the sun climbs again`, tone: 'info' })
+      EventBus.emit('notice', { text: `اليوم ${this.day} — الشمس ترتفع من جديد`, tone: 'info' })
+      if (this.day === 1 || this.day % 2 === 0) EventBus.emit('eco-tip', { tag: 'day' })
       this.showMessage(`DAY ${this.day}`, 1600)
     }
 
@@ -241,7 +243,10 @@ export default class PlayScene extends Phaser.Scene {
     if (!this.zonesSeen.has(zone.id)) {
       this.zonesSeen.add(zone.id)
       track('zones', 1)
-      EventBus.emit('notice', { text: `Discovered: ${zone.name}`, tone: 'good' })
+      EventBus.emit('notice', { text: `اكتُشفت: ${zone.name}`, tone: 'good' })
+      if (zone.id === 'oasis') EventBus.emit('eco-tip', { tag: 'oasis' })
+      else if (zone.id === 'solar') EventBus.emit('eco-tip', { tag: 'solar' })
+      else if (zone.water) EventBus.emit('eco-tip', { tag: 'water' })
       this.showMessage(zone.name, 1400)
       this.particleBurst(this.player.x, this.player.y, { count: 16, tint: [0xffcf87] })
       sfx('pickup', 0.4)
@@ -324,15 +329,19 @@ export default class PlayScene extends Phaser.Scene {
     sfx('alert', 0.4)
     if (this.weather === 'heatwave') {
       this.heatwaves = (this.heatwaves || 0) + 1
-      EventBus.emit('notice', { text: 'HEATWAVE — the air burns. Find shade.', tone: 'bad' })
+      EventBus.emit('notice', { text: 'موجة حر — ابحث عن ظل. 🌡️', tone: 'bad' })
+      EventBus.emit('eco-tip', { tag: 'heatwave' })
       this.cameras.main.flash(260, 255, 140, 60)
       this.spawnDevils(1)
     } else if (this.weather === 'sandstorm') {
-      EventBus.emit('notice', { text: 'SANDSTORM — visibility dropping. Shelter now.', tone: 'bad' })
+      EventBus.emit('notice', { text: 'عاصفة رملية — الرؤية تسوء. احتمِ الآن. 🌪️', tone: 'bad' })
+      EventBus.emit('eco-tip', { tag: 'sandstorm' })
+      EventBus.emit('eco-tip', { tag: 'sandstorm' })
       this.cameras.main.shake(500, 0.008)
       this.spawnDevils(2)
     } else {
-      EventBus.emit('notice', { text: 'DRY SPELL — the wells taste of dust. Thirst climbs.', tone: 'bad' })
+      EventBus.emit('notice', { text: 'جفاف — الآبار بطعم الغبار. العطش يرتفع. 💧', tone: 'bad' })
+      EventBus.emit('eco-tip', { tag: 'dryspell' })
       this.cameras.main.flash(220, 180, 120, 40)
     }
   }
@@ -343,9 +352,9 @@ export default class PlayScene extends Phaser.Scene {
     this.nextWeather = 62 + Math.random() * 46
     if (wasStorm) {
       this.storms += 1
-      EventBus.emit('notice', { text: 'You outlasted the sandstorm.', tone: 'good' })
+      EventBus.emit('notice', { text: 'صمدت أمام العاصفة الرملية.', tone: 'good' })
     } else {
-      EventBus.emit('notice', { text: 'The wind drops. Clear again.', tone: 'good' })
+      EventBus.emit('notice', { text: 'هدأ الريح. السماء صافية مجدداً.', tone: 'good' })
     }
   }
 
@@ -961,6 +970,7 @@ export default class PlayScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.player, true, 0.11, 0.11)
     this.cameras.main.flash(280, 255, 214, 150)
     EventBus.emit('mode', 'play')
+    this.time.delayedCall(2800, () => EventBus.emit('eco-tip', { tag: 'start' }))
     EventBus.emit('notice', { text: 'SECOND WIND — the heat lets go. Keep moving.', tone: 'good' })
     return true
   }
