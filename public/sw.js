@@ -1,11 +1,13 @@
 /* Last Days of Heat — offline cache */
-const CACHE = 'ldoh-v2'
+const CACHE = 'ldoh-v4'
 const PRECACHE = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/favicon.png',
   '/heat/menu.webp',
+  '/heat/guide.jpg',
+  '/heat/story.mp4',
   '/heat/audio/music.mp3',
   '/heat/audio/pickup.mp3',
   '/heat/audio/craft.mp3',

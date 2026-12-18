@@ -82,7 +82,7 @@ export default class PlayScene extends Phaser.Scene {
     this.registry.set('running', true)
 
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h)
-    this.cameras.main.setBackgroundColor('#c68a4a')
+    this.cameras.main.setBackgroundColor('#d4a05c')
     this.cameras.main.fadeIn(420, 30, 14, 4)
 
     buildGround(this)
@@ -734,6 +734,7 @@ export default class PlayScene extends Phaser.Scene {
     this.sunHalo.setAlpha(0.06 + sun * 0.26 * haze)
     this.sunCore.setAlpha(0.1 + sun * 0.6 * haze)
 
+    // base desert wash (Egyptian sand)
     this.cameras.main.setBackgroundColor(
       Phaser.Display.Color.GetColor(
         Math.round(60 + sun * 150),
@@ -741,7 +742,7 @@ export default class PlayScene extends Phaser.Scene {
         Math.round(28 + sun * 40),
       ),
     )
-    if (dry) this.cameras.main.setBackgroundColor(0xd9a35e)
+    if (dry) this.cameras.main.setBackgroundColor(0xe0b06a)
     void ambient
   }
 

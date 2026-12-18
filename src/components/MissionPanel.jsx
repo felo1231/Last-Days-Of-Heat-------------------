@@ -60,9 +60,12 @@ export default function MissionPanel({ onClose }) {
           </section>
         </div>
 
+        <p className="mt-3 text-center text-[11px] text-secondary/45">
+          القصة تُعرض كفيديو يقدمه المستكشف، ثم دليل تفاعلي خطوة بخطوة.
+        </p>
         <button
           onClick={onClose}
-          className="mt-4 w-full rounded-xl py-3.5 font-display text-lg tracking-wider text-black active:scale-[0.98]"
+          className="mt-3 w-full rounded-xl py-3.5 font-display text-lg tracking-wider text-black active:scale-[0.98]"
           style={{ background: 'linear-gradient(160deg,#6ee7b7,#ffb15c)' }}
         >
           حسناً — ابدأ المحاكاة

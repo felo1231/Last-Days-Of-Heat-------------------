@@ -29,7 +29,7 @@ import { readLastHero } from './game/data/roster'
 
 const BootScene = createBootScene(manifest, { startKey: 'menu' })
 
-const MENU_BG = '/heat/menu.webp'
+const MENU_BG = '/heat/menu.webp?v=egypt-nile-2'
 const MUSIC = '/heat/audio/music.mp3'
 
 const GAME_CONFIG = {

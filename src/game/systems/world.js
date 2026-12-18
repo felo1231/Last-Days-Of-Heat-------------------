@@ -14,14 +14,14 @@ function inCircle(cx, cy, r) {
 export function buildGround(scene) {
   const ground = scene.add.tileSprite(0, 0, WORLD.w, WORLD.h, 'sand_tile').setOrigin(0, 0)
   ground.setDepth(-40)
-  ground.setTileScale(0.72)
+  ground.setTileScale(0.85)
 
   // soft dune bands so the open sand is not one flat colour
   for (let i = 0; i < 26; i++) {
     const x = rnd(0, WORLD.w)
     const y = rnd(0, WORLD.h)
     scene.add
-      .ellipse(x, y, rnd(320, 900), rnd(120, 300), 0xf6d9a8, rand(0.04, 0.1))
+      .ellipse(x, y, rnd(320, 900), rnd(120, 300), 0xffe2b0, rand(0.04, 0.1))
       .setDepth(-38)
   }
   // dark wind-scoured streaks
@@ -29,7 +29,7 @@ export function buildGround(scene) {
     const x = rnd(0, WORLD.w)
     const y = rnd(0, WORLD.h)
     scene.add
-      .ellipse(x, y, rnd(420, 1100), rnd(70, 160), 0x9a6a38, 0.07)
+      .ellipse(x, y, rnd(420, 1100), rnd(70, 160), 0x8a5a2e, 0.07)
       .setDepth(-37)
       .setAngle(rnd(-18, 18))
   }
@@ -94,7 +94,7 @@ export function decorate(scene) {
     // watchtower landmark
     scene.add.rectangle(v.x, v.y - v.r * 0.5, 46, 96, 0x5b3f27, 1).setStrokeStyle(3, 0x2f1e11).setDepth(-18)
     scene.add.text(v.x, v.y - v.r * 0.5, '🗼', { fontSize: '34px' }).setOrigin(0.5).setDepth(-17)
-    scene.add.text(v.x, v.y - v.r * 0.5 - 64, 'WATCHTOWER', {
+    scene.add.text(v.x, v.y - v.r * 0.5 - 64, 'برج المراقبة', {
       fontFamily: 'Bebas Neue, sans-serif', fontSize: '18px', color: '#ffe2b0',
     }).setOrigin(0.5).setDepth(-17).setAlpha(0.6)
   }
