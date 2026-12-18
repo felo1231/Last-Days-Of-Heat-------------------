@@ -18,6 +18,7 @@ import EventsHub from './components/EventsHub'
 import StoryIntro from './components/StoryIntro'
 import MailBox from './components/MailBox'
 import EcoTip from './components/EcoTip'
+import MissionPanel from './components/MissionPanel'
 import { storySeen, unreadCount } from './lib/mail'
 import { nextTip, PROJECT_TAGLINE } from './game/data/climate'
 import { readCaches } from './lib/ledger'
@@ -92,7 +93,7 @@ export default function App() {
     EventBus.on('notice', onNotice)
     const onEco = (payload) => {
       const now = Date.now()
-      if (now - ecoCooldown.current < 45000) return // لا تكرر بسرعة
+      if (now - ecoCooldown.current < 28000) return // معلومات بيئية بدون إزعاج مفرط
       const tip = nextTip(payload?.tag)
       if (!tip) return
       ecoCooldown.current = now
@@ -298,6 +299,13 @@ export default function App() {
             style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.7rem)' }}
           >
             <button
+              onClick={() => setPanel('mission')}
+              className="rounded-full px-3 py-2 text-[10px] tracking-[0.06em] text-black active:scale-95"
+              style={{ background: 'linear-gradient(160deg,#6ee7b7,#34d399)' }}
+            >
+              🌍 رسالة المشروع
+            </button>
+            <button
               onClick={() => setPanel('hub')}
               className="rounded-full px-3 py-2 text-[10px] tracking-[0.08em] text-black active:scale-95"
               style={{ background: 'linear-gradient(160deg,#ffd479,#ff7a1a)' }}
@@ -316,22 +324,28 @@ export default function App() {
               )}
             </button>
             <button
-              onClick={() => setPanel('notes')}
-              className="scorch-chip rounded-full px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-primary/90 active:scale-95"
+              onClick={() => setEcoTip(nextTip('start'))}
+              className="scorch-chip rounded-full px-3 py-2 text-[10px] tracking-[0.08em] text-emerald-200/90 active:scale-95"
             >
-              📓 Notes
+              🌱 معلومة بيئية
+            </button>
+            <button
+              onClick={() => setPanel('notes')}
+              className="scorch-chip rounded-full px-3 py-2 text-[10px] tracking-[0.08em] text-primary/90 active:scale-95"
+            >
+              📓 دليل التوعية
             </button>
             <button
               onClick={() => setPanel('board')}
-              className="scorch-chip rounded-full px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-primary/90 active:scale-95"
+              className="scorch-chip rounded-full px-3 py-2 text-[10px] tracking-[0.08em] text-primary/90 active:scale-95"
             >
-              🏆 Ledger
+              🏆 السجل
             </button>
             <button
               onClick={signOut}
-              className="scorch-chip rounded-full px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-secondary/55 active:scale-95"
+              className="scorch-chip rounded-full px-3 py-2 text-[10px] tracking-[0.08em] text-secondary/55 active:scale-95"
             >
-              Switch player
+              تبديل لاعب
             </button>
           </div>
         </>
@@ -356,6 +370,7 @@ export default function App() {
       )}
       {panel === 'map' && hud && <MapPanel hud={hud} onClose={closePanel} />}
       {panel === 'board' && <Leaderboard onClose={closePanel} />}
+      {panel === 'mission' && <MissionPanel onClose={closePanel} />}
       {panel === 'notes' && <NotesPanel onClose={closePanel} />}
       {panel === 'mail' && (
         <MailBox
@@ -379,6 +394,8 @@ export default function App() {
           onDone={() => {
             setShowStory(false)
             setMailTick((n) => n + 1)
+            // بعد القصة: اعرض رسالة المشروع للجنة/اللاعب
+            setPanel('mission')
           }}
         />
       )}

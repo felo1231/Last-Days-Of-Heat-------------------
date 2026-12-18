@@ -103,7 +103,8 @@ export default function AuthGate({ onDone }) {
           <div className="text-[10px] text-emerald-300/80">🇪🇬 محاكاة توعوية مناخية</div>
           <div className="mt-1 font-display text-3xl tracking-wider text-secondary">أيام الحر الأخيرة</div>
           <div className="mt-2 text-[12px] leading-6 text-secondary/55">
-            للتوعية بمخاطر الاحتباس الحراري والتغيرات المناخية — مستوحاة من صحراء مصر والنيل.
+            محاكاة تفاعلية لـ<strong className="text-secondary/80">خدمة المجتمع</strong>: التوعية بالاحتباس الحراري
+            والتغيرات المناخية — بهوية مصرية (صحراء · نيل · واحات).
             سجّل بجوجل أو كضيف؛ بعد أول زيارة تعمل بدون إنترنت.
           </div>
         </div>

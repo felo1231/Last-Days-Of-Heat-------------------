@@ -170,7 +170,7 @@ export default class MenuScene extends Phaser.Scene {
       .text(
         W / 2,
         Math.min(H - 18, gridTop + gridH + 44),
-        'مصر · النيل · التكيّف مع الحر  ·  معلومة بيئية أثناء اللعب',
+        '🇪🇬 مصر · النيل · توعية مناخية · معلومة بيئية أثناء البقاء',
         {
           fontFamily: 'Outfit, sans-serif',
           fontSize: '10px',
