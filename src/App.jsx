@@ -49,7 +49,8 @@ export default function App() {
   const [muted, setMuted] = useState(false)
   const [revivesUsed, setRevivesUsed] = useState(0)
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
-  const [showStory, setShowStory] = useState(() => !storySeen())
+  const [showStory, setShowStory] = useState(() => !storySeen(readSession()))
+  const [forceStory, setForceStory] = useState(false) // إعادة فتح الفيديو/الدليل من القائمة
   const [ecoTip, setEcoTip] = useState(null)
   const ecoCooldown = useRef(0)
   const [mailTick, setMailTick] = useState(0)
@@ -141,6 +142,9 @@ export default function App() {
 
   const onAuthDone = useCallback((s) => {
     setSession(s)
+    // New guest / Google account: always re-check story for THIS user
+    setShowStory(!storySeen(s))
+    setForceStory(false)
   }, [])
 
   const signOut = () => {
@@ -299,6 +303,13 @@ export default function App() {
             style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.7rem)' }}
           >
             <button
+              onClick={() => setForceStory(true)}
+              className="rounded-full px-3 py-2 text-[10px] tracking-[0.06em] text-black active:scale-95"
+              style={{ background: 'linear-gradient(160deg,#ffd479,#ff9a3c)' }}
+            >
+              🎬 القصة والدليل
+            </button>
+            <button
               onClick={() => setPanel('mission')}
               className="rounded-full px-3 py-2 text-[10px] tracking-[0.06em] text-black active:scale-95"
               style={{ background: 'linear-gradient(160deg,#6ee7b7,#34d399)' }}
@@ -389,13 +400,16 @@ export default function App() {
           }}
         />
       )}
-      {showStory && session && (
+      {(showStory || forceStory) && session && (
         <StoryIntro
+          session={session}
           onDone={() => {
             setShowStory(false)
+            setForceStory((wasForce) => {
+              if (!wasForce) setPanel('mission')
+              return false
+            })
             setMailTick((n) => n + 1)
-            // بعد القصة: اعرض رسالة المشروع للجنة/اللاعب
-            setPanel('mission')
           }}
         />
       )}

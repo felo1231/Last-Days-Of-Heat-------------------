@@ -2,7 +2,8 @@
 
 const KEY = 'scorchquest.mail.v1'
 const READ_KEY = 'scorchquest.mail.read.v1'
-const STORY_KEY = 'scorchquest.story.seen.v1'
+const STORY_KEY = 'scorchquest.story.seen.v3' // bump when story media changes so everyone sees the new film once
+const STORY_LEGACY = ['scorchquest.story.seen.v1', 'scorchquest.story.seen.v2']
 
 /** Built-in catalog — always merged into the player inbox. */
 export const MAIL_CATALOG = [
@@ -123,17 +124,42 @@ function saveJson(key, val) {
   }
 }
 
-export function storySeen() {
+export function storyUserKey(session) {
+  if (!session) return 'anon'
+  if (session.mode === 'google') {
+    return 'g:' + String(session.sub || session.email || session.name || 'user').toLowerCase()
+  }
+  return 'guest:' + String(session.name || 'Guest').trim().toLowerCase()
+}
+
+/** Per-account story flag (guest name / Google id). Not shared across all users on the device. */
+export function storySeen(session) {
   try {
-    return localStorage.getItem(STORY_KEY) === '1'
+    const raw = localStorage.getItem(STORY_KEY)
+    if (!raw) return false
+    // support old boolean '1' only for same-browser edge; treat as unseen under v3 map
+    if (raw === '1') return false
+    const map = JSON.parse(raw)
+    if (!map || typeof map !== 'object') return false
+    return !!map[storyUserKey(session)]
   } catch {
     return false
   }
 }
 
-export function markStorySeen() {
+export function markStorySeen(session) {
   try {
-    localStorage.setItem(STORY_KEY, '1')
+    let map = {}
+    try {
+      const raw = localStorage.getItem(STORY_KEY)
+      if (raw && raw !== '1') map = JSON.parse(raw) || {}
+    } catch {
+      map = {}
+    }
+    map[storyUserKey(session)] = 1
+    localStorage.setItem(STORY_KEY, JSON.stringify(map))
+    // clear legacy single flags so they don't confuse debugging
+    for (const k of STORY_LEGACY) localStorage.removeItem(k)
   } catch {
     /* ignore */
   }

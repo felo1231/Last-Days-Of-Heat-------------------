@@ -4,40 +4,71 @@ import { markStorySeen } from '../lib/mail'
 import { PROJECT_TAGLINE } from '../game/data/climate'
 import InteractiveGuide from './InteractiveGuide'
 
-const STORY_VIDEO = '/heat/story.mp4'
+/** Prefer new user story; fall back to mp4 then m4a/mp3 for voice-only */
+const STORY_CANDIDATES = [
+  '/heat/story.mp4',
+  '/heat/story.m4a',
+  '/heat/story.mp3',
+  '/heat/story.webm',
+]
 const GUIDE_IMG = '/heat/guide.jpg'
 
 /**
- * 1) فيديو قصة يقدمه المستكشف
- * 2) ثم دليل تفاعلي بنفس الشخصية
+ * 1) قصة فيديو/صوت
+ * 2) دليل تفاعلي
+ * تُعرض لكل ضيف/حساب جديد (مفتاح per-user في mail.js)
  */
-export default function StoryIntro({ onDone }) {
+export default function StoryIntro({ onDone, session }) {
   const [phase, setPhase] = useState('video') // video | guide
   const [ended, setEnded] = useState(false)
+  const [src, setSrc] = useState(STORY_CANDIDATES[0])
+  const [mediaKind, setMediaKind] = useState('video') // video | audio
   const videoRef = useRef(null)
+  const audioRef = useRef(null)
   const host = typeof document !== 'undefined' ? document.getElementById('app-shell') || document.body : null
 
+  // pick first existing media (HEAD)
   useEffect(() => {
-    const v = videoRef.current
-    if (!v) return
-    const play = () => v.play().catch(() => {})
+    let cancelled = false
+    ;(async () => {
+      for (const url of STORY_CANDIDATES) {
+        try {
+          const r = await fetch(url, { method: 'HEAD', cache: 'no-store' })
+          if (r.ok) {
+            if (cancelled) return
+            setSrc(url)
+            const audio = /\.(m4a|mp3|wav|ogg)(\?|$)/i.test(url)
+            setMediaKind(audio ? 'audio' : 'video')
+            return
+          }
+        } catch {
+          /* try next */
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (phase !== 'video') return
+    const el = mediaKind === 'audio' ? audioRef.current : videoRef.current
+    if (!el) return
+    el.load()
+    const play = () => el.play().catch(() => {})
     play()
-  }, [phase])
+  }, [phase, src, mediaKind])
 
   if (!host) return null
 
   const finishAll = () => {
-    markStorySeen()
+    markStorySeen(session)
     onDone?.()
   }
 
   if (phase === 'guide') {
-    return (
-      <InteractiveGuide
-        onDone={finishAll}
-        onSkip={finishAll}
-      />
-    )
+    return <InteractiveGuide onDone={finishAll} onSkip={finishAll} />
   }
 
   return createPortal(
@@ -51,39 +82,63 @@ export default function StoryIntro({ onDone }) {
         style={{ maxHeight: 'calc(var(--visual-height, 100dvh) - 1rem)' }}
       >
         <div className="px-4 pt-4 text-center">
-          <div className="text-[10px] text-emerald-300/85">🇪🇬 قصة العالم · فيديو</div>
+          <div className="text-[10px] text-emerald-300/85">🇪🇬 قصة العالم</div>
           <div className="font-display text-2xl text-secondary">أيام الحر الأخيرة</div>
           <div className="mt-1 text-[11px] leading-5 text-secondary/50">{PROJECT_TAGLINE}</div>
         </div>
 
         <div className="relative mx-3 mt-3 overflow-hidden rounded-2xl border border-white/10 bg-black">
-          <video
-            ref={videoRef}
-            src={STORY_VIDEO}
-            className="aspect-video w-full bg-black object-cover"
-            playsInline
-            controls
-            onEnded={() => setEnded(true)}
-          />
+          {mediaKind === 'audio' ? (
+            <div className="flex flex-col items-center gap-3 bg-gradient-to-b from-[#3a2412] to-black px-4 py-8">
+              <img
+                src={GUIDE_IMG}
+                alt="الدليل"
+                className="h-40 w-40 rounded-full border-2 border-primary/50 object-cover object-top shadow-lg"
+              />
+              <div className="text-center text-[12px] text-secondary/70">رامي يروي القصة (صوت)</div>
+              <audio
+                ref={audioRef}
+                src={src}
+                className="w-full"
+                controls
+                playsInline
+                preload="auto"
+                onEnded={() => setEnded(true)}
+              />
+            </div>
+          ) : (
+            <video
+              ref={videoRef}
+              src={src}
+              className="aspect-video w-full bg-black object-cover"
+              playsInline
+              controls
+              preload="auto"
+              onEnded={() => setEnded(true)}
+              onError={() => {
+                /* don't force-end on first glitch — try audio fallback */
+                setMediaKind('audio')
+                setSrc('/heat/story.m4a')
+              }}
+            />
+          )}
           <div className="pointer-events-none absolute bottom-2 right-2 flex items-center gap-2 rounded-full bg-black/55 px-2 py-1">
             <img src={GUIDE_IMG} alt="" className="h-8 w-8 rounded-full object-cover object-top" />
-            <span className="text-[10px] text-secondary/90">رامي يروي القصة</span>
+            <span className="text-[10px] text-secondary/90">رامي — دليل الكثبان</span>
           </div>
         </div>
 
         <div className="space-y-2 p-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]">
           <p className="text-center text-[12px] leading-6 text-secondary/65">
-            شاهد القصة ثم ادخل <strong className="text-secondary/85">الدليل التفاعلي</strong> مع نفس المستكشف
-            لتتعلّم كيف تنجو… وكيف تخدم التوعية المناخية.
+            شاهد/اسمع القصة ثم ادخل <strong className="text-secondary/85">الدليل التفاعلي</strong> مع نفس المستكشف.
           </p>
-          {/* fix accidental english */}
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setPhase('guide')}
               className="flex-1 rounded-xl border border-white/15 py-3 text-[12px] text-secondary/55 active:scale-[0.98]"
             >
-              تخطي الفيديو
+              تخطي للـ دليل
             </button>
             <button
               type="button"
