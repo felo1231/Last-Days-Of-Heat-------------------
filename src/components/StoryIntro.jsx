@@ -4,13 +4,10 @@ import { markStorySeen } from '../lib/mail'
 import { PROJECT_TAGLINE } from '../game/data/climate'
 import InteractiveGuide from './InteractiveGuide'
 
-/** Prefer new user story; fall back to mp4 then m4a/mp3 for voice-only */
-const STORY_CANDIDATES = [
-  '/heat/story.mp4',
-  '/heat/story.m4a',
-  '/heat/story.mp3',
-  '/heat/story.webm',
-]
+const STORY_CANDIDATES = {
+  portrait: ['/heat/story_vertical.mp4', '/heat/story.mp4', '/heat/story.wav', '/heat/story.m4a', '/heat/story.mp3'],
+  landscape: ['/heat/story.mp4', '/heat/story_vertical.mp4', '/heat/story.wav', '/heat/story.m4a', '/heat/story.mp3'],
+}
 const GUIDE_IMG = '/heat/guide.jpg'
 
 /**
@@ -21,8 +18,9 @@ const GUIDE_IMG = '/heat/guide.jpg'
 export default function StoryIntro({ onDone, session }) {
   const [phase, setPhase] = useState('video') // video | guide
   const [ended, setEnded] = useState(false)
-  const [src, setSrc] = useState(STORY_CANDIDATES[0])
+  const [src, setSrc] = useState(STORY_CANDIDATES.landscape[0])
   const [mediaKind, setMediaKind] = useState('video') // video | audio
+  const [portrait, setPortrait] = useState(false)
   const videoRef = useRef(null)
   const audioRef = useRef(null)
   const host = typeof document !== 'undefined' ? document.getElementById('app-shell') || document.body : null
@@ -30,12 +28,18 @@ export default function StoryIntro({ onDone, session }) {
   // pick first existing media (HEAD)
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
-      for (const url of STORY_CANDIDATES) {
+    let selection = 0
+    const orientation = window.matchMedia('(orientation: portrait)')
+    const chooseMedia = async () => {
+      const currentSelection = ++selection
+      const isPortrait = orientation.matches
+      setPortrait(isPortrait)
+      const candidates = isPortrait ? STORY_CANDIDATES.portrait : STORY_CANDIDATES.landscape
+      for (const url of candidates) {
         try {
           const r = await fetch(url, { method: 'HEAD', cache: 'no-store' })
           if (r.ok) {
-            if (cancelled) return
+            if (cancelled || currentSelection !== selection) return
             setSrc(url)
             const audio = /\.(m4a|mp3|wav|ogg)(\?|$)/i.test(url)
             setMediaKind(audio ? 'audio' : 'video')
@@ -45,9 +49,12 @@ export default function StoryIntro({ onDone, session }) {
           /* try next */
         }
       }
-    })()
+    }
+    orientation.addEventListener('change', chooseMedia)
+    chooseMedia()
     return () => {
       cancelled = true
+      orientation.removeEventListener('change', chooseMedia)
     }
   }, [])
 
@@ -110,7 +117,12 @@ export default function StoryIntro({ onDone, session }) {
             <video
               ref={videoRef}
               src={src}
-              className="aspect-video w-full bg-black object-cover"
+              className="bg-black object-contain"
+              style={{
+                width: portrait ? 'min(100%, 27vh)' : '100%',
+                maxHeight: '50vh',
+                aspectRatio: portrait ? '9 / 16' : '16 / 9',
+              }}
               playsInline
               controls
               preload="auto"
@@ -118,7 +130,7 @@ export default function StoryIntro({ onDone, session }) {
               onError={() => {
                 /* don't force-end on first glitch — try audio fallback */
                 setMediaKind('audio')
-                setSrc('/heat/story.m4a')
+                setSrc('/heat/story.wav')
               }}
             />
           )}
