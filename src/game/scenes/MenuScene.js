@@ -191,6 +191,19 @@ export default class MenuScene extends Phaser.Scene {
       }
       this.begin(hit.index)
     })
+
+    this.menuResizeTimer = 0
+    this.onMenuResize = () => {
+      clearTimeout(this.menuResizeTimer)
+      this.menuResizeTimer = setTimeout(() => {
+        if (this.scene && this.scene.isActive()) this.scene.restart()
+      }, 180)
+    }
+    this.scale.on('resize', this.onMenuResize, this)
+    this.events.once('shutdown', () => {
+      clearTimeout(this.menuResizeTimer)
+      this.scale.off('resize', this.onMenuResize, this)
+    })
   }
 
   startRun() {

@@ -13,6 +13,7 @@ import {
   makeCacheNode, nodeCollected, nodeRespawn,
 } from '../systems/world'
 import { sfx } from '../systems/audio'
+import { readName, saveName, saveRun } from '../../lib/ledger'
 
 const BASE_SPEED = 210
 const START = { x: 1800, y: 1800 }
@@ -79,6 +80,7 @@ export default class PlayScene extends Phaser.Scene {
     this.dropTimer = DROP.first + Math.random() * 20
     this.sharedCaches = null
     this.cacheSpawned = false
+    this.exitSaved = false
     this.registry.set('running', true)
 
     this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h)
@@ -184,6 +186,12 @@ export default class PlayScene extends Phaser.Scene {
     this.nightRect.setSize(W, H)
     this.glareRect.setSize(W, H)
     this.stormRect.setSize(W, H)
+    this.moveTarget = null
+    if (this.cameras && this.cameras.main) {
+      this.cameras.main.setSize(W, H)
+      if (this.player) this.cameras.main.startFollow(this.player, true, 0.11, 0.11)
+    }
+    try { this.input?.keyboard?.resetKeys?.() } catch { /* ignore */ }
     if (this.sunHalo) {
       this.sunHalo.setPosition(W * 0.86, -H * 0.06)
       this.sunCore.setPosition(W * 0.86, -H * 0.06)
@@ -981,6 +989,36 @@ export default class PlayScene extends Phaser.Scene {
     this.paused = false
     EventBus.emit('mode', 'play')
     this.scene.restart({ hero: this.heroIndex })
+  }
+
+  exitRunAndSave() {
+    if (!this.exitSaved) {
+      this.score = this.computeScore()
+      const name = readName() || 'بلا اسم'
+      saveName(name)
+      saveRun({
+        name,
+        score: this.score,
+        hero: this.hero.name,
+        day: this.day,
+        seconds: Math.floor(this.elapsed),
+        zones: this.zonesSeen.size,
+        gathered: this.gathered,
+        resources: this.resourceTotal || 0,
+        resourceTotal: this.resourceTotal || 0,
+        resGained: { ...(this.resGained || {}) },
+        objectives: Math.min(this.objIndex, OBJECTIVES.length),
+      })
+      try {
+        const best = Number(localStorage.getItem(BEST_KEY) || 0) || 0
+        if (this.score > best) localStorage.setItem(BEST_KEY, String(this.score))
+      } catch {
+        /* per-device best score is optional */
+      }
+      this.exitSaved = true
+      EventBus.emit('score-update', this.score)
+    }
+    this.returnToMenu()
   }
 
   /** Leave the run and open the main menu (React X / death "القائمة"). */

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { leaveCache, readName, saveName, saveRun } from '../lib/ledger'
 
-export default function DeathPanel({ final, onRestart, onBoard, onMenu, revivesUsed = 0, onRevive }) {
+export default function DeathPanel({ final, onRestart, onBoard, onMenu, revivesUsed = 0, onRevive, onSubmitted }) {
   const [name, setName] = useState(() => readName())
   const [sent, setSent] = useState(false)
   const [cacheState, setCacheState] = useState('idle')
@@ -29,6 +29,7 @@ export default function DeathPanel({ final, onRestart, onBoard, onMenu, revivesU
       objectives: final.objectives || 0,
     })
     setSent(true)
+    if (onSubmitted) onSubmitted()
   }
 
   const dropCache = () => {

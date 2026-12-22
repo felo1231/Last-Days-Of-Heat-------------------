@@ -121,5 +121,64 @@ export function createGame(parent, config = {}) {
     ...rest,
     audio: sharedAudio ? { ...userAudio, context: sharedAudio } : userAudio,
   })
+
+  // Mobile browsers change visualViewport/window dimensions while rotating.
+  // Resize the Phaser scale manager explicitly instead of relying on the
+  // browser to keep the canvas and React viewport synchronized.
+  let resizeFrame = 0
+  let resizeTimer = 0
+  let lastSize = ''
+  const syncViewport = () => {
+    if (resizeFrame) cancelAnimationFrame(resizeFrame)
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0
+      clearTimeout(resizeTimer)
+      resizeTimer = setTimeout(() => {
+        if (!game || !game.scale) return
+        const rect = parent.getBoundingClientRect()
+        const vv = window.visualViewport
+        const w = Math.max(1, Math.round(vv ? vv.width : rect.width || window.innerWidth))
+        const h = Math.max(1, Math.round(vv ? vv.height : rect.height || window.innerHeight))
+        const size = `${w}|${h}`
+        if (size === lastSize) return
+        lastSize = size
+        try {
+          game.scale.resize(w, h)
+          game.scale.refresh()
+          if (game.loop && typeof game.loop.resume === 'function' && document.visibilityState !== 'hidden') {
+            game.loop.resume()
+          }
+          EventBus.emit('viewport-resized', { width: w, height: h })
+        } catch (err) {
+          console.warn('[GameCanvas] viewport resize failed:', err)
+        }
+      }, 80)
+    })
+  }
+
+  window.addEventListener('resize', syncViewport)
+  window.addEventListener('orientationchange', syncViewport)
+  window.addEventListener('pageshow', syncViewport)
+  document.addEventListener('visibilitychange', syncViewport)
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewport)
+    window.visualViewport.addEventListener('scroll', syncViewport)
+  }
+
+  const destroyBase = game.destroy.bind(game)
+  game.destroy = function (removeCanvas = false) {
+    if (resizeFrame) cancelAnimationFrame(resizeFrame)
+    clearTimeout(resizeTimer)
+    window.removeEventListener('resize', syncViewport)
+    window.removeEventListener('orientationchange', syncViewport)
+    window.removeEventListener('pageshow', syncViewport)
+    document.removeEventListener('visibilitychange', syncViewport)
+    if (window.visualViewport) {
+      window.visualViewport.removeEventListener('resize', syncViewport)
+      window.visualViewport.removeEventListener('scroll', syncViewport)
+    }
+    return destroyBase(removeCanvas)
+  }
+
   return game
 }

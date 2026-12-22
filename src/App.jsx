@@ -26,6 +26,7 @@ import { clearSession, readSession } from './lib/session'
 import { setSfxMuted } from './game/systems/audio'
 import { eco, ecoOnChange } from './lib/economy'
 import { readLastHero } from './game/data/roster'
+import { readName, saveName, saveRun } from './lib/ledger'
 
 const BootScene = createBootScene(manifest, { startKey: 'menu' })
 
@@ -52,6 +53,8 @@ export default function App() {
   const [showStory, setShowStory] = useState(() => !storySeen(readSession()))
   const [forceStory, setForceStory] = useState(false) // إعادة فتح الفيديو/الدليل من القائمة
   const [ecoTip, setEcoTip] = useState(null)
+  const [exitConfirm, setExitConfirm] = useState(false)
+  const [runSaved, setRunSaved] = useState(false)
   const ecoCooldown = useRef(0)
   const [mailTick, setMailTick] = useState(0)
   const mailUnread = (() => { void mailTick; return unreadCount() })()
@@ -79,7 +82,10 @@ export default function App() {
   useEffect(() => {
     const onMode = (m) => {
       setMode(m)
-      if (m === 'play') setFinal(null)
+      if (m === 'play') {
+        setFinal(null)
+        setRunSaved(false)
+      }
       if (m !== 'dead') setPanel(null)
     }
     const onHud = (h) => setHud(h)
@@ -178,19 +184,46 @@ export default function App() {
     setFinal(null)
     setPanel(null)
     setFeedback('')
+    setExitConfirm(false)
+    setRunSaved(false)
     setRevivesUsed(0)
     playRef.current?.restartRun?.()
     playRef.current?.setSharedCaches?.(cachesRef.current)
   }
 
-  /** Exit run (or death screen) → main menu */
-  const goToMenu = () => {
+  const saveFinalRun = () => {
+    if (!final || runSaved) return
+    const name = readName() || 'بلا اسم'
+    saveName(name)
+    saveRun({
+      name,
+      score: final.score,
+      hero: final.hero,
+      day: final.day,
+      seconds: final.seconds,
+      zones: final.zones,
+      gathered: final.gathered || 0,
+      resources: final.resourceTotal || 0,
+      resourceTotal: final.resourceTotal || 0,
+      resGained: final.resGained || {},
+      objectives: final.objectives || 0,
+    })
+    setRunSaved(true)
+  }
+
+  const cancelExit = () => {
+    setExitConfirm(false)
+    if (mode === 'play') playRef.current?.setPaused?.(false)
+  }
+
+  const performExit = () => {
     setFinal(null)
     setPanel(null)
     setFeedback('')
     setEcoTip(null)
     setRevivesUsed(0)
     setHud(null)
+    setExitConfirm(false)
     // Prefer Phaser API; fallback emit mode if scene already gone
     if (playRef.current?.returnToMenu) {
       playRef.current.returnToMenu()
@@ -202,6 +235,24 @@ export default function App() {
     } else {
       setMode('menu')
     }
+  }
+
+  const confirmExit = () => {
+    if (mode === 'play') {
+      setExitConfirm(false)
+      if (playRef.current?.exitRunAndSave) playRef.current.exitRunAndSave()
+      else performExit()
+      return
+    }
+    if (mode === 'dead') saveFinalRun()
+    performExit()
+  }
+
+  /** Exit run (or death screen) → confirmation → main menu */
+  const goToMenu = () => {
+    if (exitConfirm) return
+    if (mode === 'play') playRef.current?.setPaused?.(true)
+    setExitConfirm(true)
   }
 
   const reviveNow = () => {
@@ -376,6 +427,41 @@ export default function App() {
 
       <Notice notice={notice} />
 
+      {exitConfirm && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center px-4"
+          style={{ height: 'var(--visual-height, 100dvh)', background: 'rgba(0,0,0,0.78)', backdropFilter: 'blur(6px)' }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="exit-confirm-title"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#17100b] p-5 text-center shadow-2xl">
+            <div className="mb-2 text-3xl">🏜️</div>
+            <div id="exit-confirm-title" className="font-display text-2xl text-secondary">هل أنت متأكد من الخروج؟</div>
+            <div className="mt-2 text-[12px] leading-5 text-secondary/60">
+              سيتم حفظ نقاط هذه الجولة في السجل، ثم تعود إلى القائمة الرئيسية.
+            </div>
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={cancelExit}
+                className="flex-1 rounded-2xl border border-white/15 bg-white/[0.04] py-3 text-[13px] text-secondary active:scale-[0.98]"
+              >
+                لا، أكمل اللعب
+              </button>
+              <button
+                type="button"
+                onClick={confirmExit}
+                className="flex-1 rounded-2xl py-3 text-[13px] font-semibold text-[#2a1607] active:scale-[0.98]"
+                style={{ background: 'linear-gradient(160deg,#ffd479,#ff9a3c)' }}
+              >
+                نعم، خروج وحفظ
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {panel === 'craft' && hud && (
         <CraftPanel hud={hud} onCraft={handleCraft} onClose={closePanel} feedback={feedback} />
       )}
@@ -436,6 +522,7 @@ export default function App() {
           onRestart={restart}
           onBoard={() => setPanel('board')}
           onMenu={goToMenu}
+          onSubmitted={() => setRunSaved(true)}
         />
       )}
     </div>
